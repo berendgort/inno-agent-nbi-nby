@@ -1,0 +1,146 @@
+# =============================================================================
+# SCENARIO DESCRIPTION: Basic Load Balancing Demo
+# =============================================================================
+# 
+# PURPOSE: 
+# - Demonstrate simple load balancing across edge infrastructure
+# - Show uneven service distribution that needs rebalancing
+# - Perfect for generic queries like "balance the loads across edge"
+# 
+# DESIGN RATIONALE:
+# - 4 edge nodes with uneven service distribution
+# - edge-0: 2 services (WebApp + DatabaseService) - overloaded
+# - edge-1: 2 services (APIService + CacheService) - overloaded  
+# - edge-2: 0 services - underutilized
+# - edge-3: 0 services - underutilized
+# - Simple and clear imbalance for easy demonstration
+# 
+# EXAMPLE QUERIES:
+# - "Balance the loads across all edge nodes"
+# - "Redistribute services evenly across edge infrastructure"
+# - "Optimize resource utilization across edge tier"
+# - "Move some services to underutilized nodes"
+# =============================================================================
+
+name: Basic Load Balancing Demo
+description: "4 edge nodes with uneven service distribution. edge-0 and edge-1 are overloaded while edge-2 and edge-3 are empty - perfect for load balancing demonstrations."
+user_prompt: "🌐 Load Balancing: Balance the loads across all edge nodes"
+
+initial_state:
+  # Define 4 edge nodes
+  node_counts:
+    edge: 4
+    fog: 0
+    cloud: 0
+  
+  # Define 4 services unevenly distributed
+  services:
+    - id: "WebApp"
+      type: "web"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.5
+        memory: 0.256
+        storage: 0.5
+    
+    - id: "DatabaseService"
+      type: "database"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 2.0
+        memory: 0.512
+        storage: 1.0
+    
+    - id: "APIService"
+      type: "api"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-1"
+      resources:
+        cores: 1.8
+        memory: 0.256
+        storage: 0.5
+    
+    - id: "CacheService"
+      type: "cache"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-1"
+      resources:
+        cores: 1.2
+        memory: 0.128
+        storage: 0.3
+
+  # Define 4 identical edge nodes
+  nodes:
+    - id: "edge-0"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+    
+    - id: "edge-1"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+    
+    - id: "edge-2"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+    
+    - id: "edge-3"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+
+  # All nodes online
+  node_status:
+    "edge-0": "online"
+    "edge-1": "online"
+    "edge-2": "online"
+    "edge-3": "online"
+
+# Expected balanced end state
+possible_end_states:
+  - id: "balanced_distribution"
+    description: "Services evenly distributed across all 4 edge nodes"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.5, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-2"}
+        resources: {cores: 2.0, memory: 0.512, storage: 1.0}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.8, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "CacheService"
+        placement: {tier: "edge", node_id: "edge-3"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.3}
+        status: "running"
+
+# No events - static setup
+events: [] 

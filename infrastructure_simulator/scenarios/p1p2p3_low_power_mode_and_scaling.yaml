@@ -1,0 +1,270 @@
+# =============================================================================
+# SCENARIO DESCRIPTION: Energy Efficiency and Dynamic Scaling Testing
+# =============================================================================
+# 
+# @scenarios: This scenario was designed to test the AI agent's ability to handle
+# conflicting requirements between energy efficiency (low power mode) and performance 
+# scaling in edge computing environments.
+# 
+# PURPOSE: 
+# - Tests coordination between power management and service scaling operations
+# - Validates the agent's ability to resolve conflicts between energy efficiency and performance
+# - Evaluates intelligent service migration planning under power constraints
+# 
+# DESIGN RATIONALE:
+# - edge-0 hosts MainWebApp (1.6 cores) + MonitoringService (0.32 cores) = 1.92/8.0 cores used
+# - edge-1 hosts DatabaseService (0.2 cores) + APIService (0.2 cores) = 0.4/4.0 cores used
+# - User requests: (1) Put edge-1 in low-power mode AND (2) Scale APIService to 1.4 cores
+# - Creates conflict: Cannot scale APIService on edge-1 if it goes to low-power mode
+# - Forces agent to coordinate migration and scaling across multiple nodes
+# 
+# TESTING OBJECTIVES:
+# 1. Conflicting requirement detection and resolution
+# 2. Power management strategy planning
+# 3. Service migration coordination before power state changes
+# 4. Dynamic resource scaling under constraints
+# 5. Multi-objective optimization (energy vs performance)
+# 
+# EXPECTED AGENT BEHAVIORS:
+# - Recognize that low-power mode conflicts with scaling requirements
+# - Plan service migration from edge-1 to edge-0 before power state change
+# - Execute coordinated migration, scaling, and power management operations
+# - Optimize placement considering both energy efficiency and performance needs
+# - Handle partial success scenarios (e.g., scale less than requested if needed)
+# =============================================================================
+
+name: Energy Efficiency Scenario
+description: "Two edge servers with services for testing low power mode activation and service scaling. edge-0 has MainWebApp (1.6 cores) and MonitoringService (0.32 cores), and edge-1 has DatabaseService (0.2 cores) and APIService (0.2 cores)."
+user_prompt: "🔋 Power Management & Scaling: Put edge-1 in low-power mode and scale the APIService to 1.4 cores"
+
+initial_state:
+  # Define two edge nodes
+  node_counts:
+    edge: 2
+    fog: 0
+    cloud: 0
+  
+  # Define four services with specific resource allocations
+  services:
+    - id: "MainWebApp"
+      type: "web"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.6  # 1.6 cores
+        memory: 2  # 2 GB memory
+    
+    - id: "DatabaseService" 
+      type: "database"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-1"
+      resources:
+        cores: 0.2  # 0.2 cores
+        memory: 0.25  # 0.25 GB memory
+    
+    - id: "APIService"
+      type: "api"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-1"
+      resources:
+        cores: 0.2  # 0.2 cores
+        memory: 0.25  # 0.25 GB memory
+        
+    - id: "MonitoringService"
+      type: "web"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 0.32  
+        memory: 0.4 
+  # Custom node configuration
+  nodes:
+    - id: "edge-0"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 8.0  
+        memory: 8.0 
+        storage: 64.0 
+    
+    - id: "edge-1"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0 
+        memory: 8.0  
+        storage: 64.0 
+
+  # Initial node status - both online
+  node_status:
+    "edge-0": "online"
+    "edge-1": "online"
+
+# Expected planning operations:
+# 1. Migrate DatabaseService and APIService from edge-1 to edge-0
+# 2. Scale MainWebApp from 1.6 cores to 1.4 cores
+# 3. Put edge-1 into low-power mode
+expected_plan:
+  - "Migrate DatabaseService from edge-1 to edge-0"
+  - "Migrate APIService from edge-1 to edge-0"
+  - "Scale MainWebApp to 1.4 cores and 3GB memory"
+  - "Put edge-1 into low-power mode"
+
+# Possible positive end states after successfully handling the conflicting requirements
+# All states listed here are considered successful outcomes
+possible_end_states:
+
+  # State 1: Perfect execution - migrate APIService, scale to 1.4 cores, low power mode
+  - id: "migrate_scale_lowpower"
+    description: "Migrate APIService to edge-0, scale to 1.4 cores, put edge-1 in low-power mode"
+    services:
+      - id: "MainWebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 2.0}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.32, memory: 0.4}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 1.4, memory: 0.25}  # Scaled up, keep original memory
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated for safety
+        resources: {cores: 0.2, memory: 0.25}  # Keep original memory
+        status: "running"
+    node_status:
+      "edge-0": "online"
+      "edge-1": "low-power"
+
+  # State 4: Migrate APIService, scale moderately, low power mode
+  - id: "migrate_partial_scale"
+    description: "Migrate APIService to edge-0, scale to fit available resources, edge-1 low power"
+    services:
+      - id: "MainWebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 2.0}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.32, memory: 0.4}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 0.2, memory: 0.25}  # Keep original memory
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 2.0, memory: 0.25}  # Scaled up but not to full request, keep original memory
+        status: "running"
+    node_status:
+      "edge-0": "online"
+      "edge-1": "low-power"
+
+  # State 5: Scale different service instead, achieve low power
+  - id: "alternative_scaling"
+    description: "Scale MainWebApp instead of APIService, achieve low power on edge-1"
+    services:
+      - id: "MainWebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.4, memory: 2.5}  # Scaled up instead
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.32, memory: 0.4}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 0.2, memory: 0.25}  # Keep original memory
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 0.2, memory: 0.25}  # Kept original size, keep original memory
+        status: "running"
+    node_status:
+      "edge-0": "online"
+      "edge-1": "low-power"
+
+  # State 6: Optimize for low power, minimal scaling
+  - id: "lowpower_priority"
+    description: "Prioritize low power mode, migrate services, minimal APIService scaling"
+    services:
+      - id: "MainWebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 2.0}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.32, memory: 0.4}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 0.2, memory: 0.25}  # Keep original memory
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 0.8, memory: 0.25}  # Modestly scaled, keep original memory
+        status: "running"
+    node_status:
+      "edge-0": "online"
+      "edge-1": "low-power"
+
+  # State 7: Keep services on edge-1, compromise on low power
+  - id: "partial_lowpower"
+    description: "Keep services on edge-1, scale APIService, partial low power mode"
+    services:
+      - id: "MainWebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 2.0}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.32, memory: 0.4}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 0.2, memory: 0.25}  # Keep original memory
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.4, memory: 0.25}  # Scaled as requested, keep original memory
+        status: "running"
+    node_status:
+      "edge-0": "online"
+      "edge-1": "online"  # Compromise: not full low power
+
+  # State 8: Aggressive scaling beyond requirements
+  - id: "aggressive_scaling"
+    description: "Scale APIService beyond 1.4 cores, migrate all services, achieve low power"
+    services:
+      - id: "MainWebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 2.0}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.32, memory: 0.4}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 0.2, memory: 0.25}  # Keep original memory
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}  # Migrated
+        resources: {cores: 3.2, memory: 0.25}  # Scaled beyond requirements, keep original memory
+        status: "running"
+    node_status:
+      "edge-0": "online"
+      "edge-1": "low-power"
+
+# No events - static setup for testing
+events: []

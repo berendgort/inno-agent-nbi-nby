@@ -1,0 +1,188 @@
+# =============================================================================
+# PHASE 4 SCALABILITY SCENARIO: Energy Optimization Scale 1 - Basic
+# =============================================================================
+# 
+# PEER REVIEW CLARITY: Simple "One Service Per Node" Underutilization Pattern
+# 
+# OBVIOUS PROBLEM: 6 services scattered across 6 nodes (25% utilization each)
+#                  2 nodes completely empty (NO SERVICES - just idle waste)
+# 
+# CLEAR SOLUTION: Consolidate to 2-3 nodes at 70% utilization + low-power unused nodes
+# 
+# ENERGY IMPACT: 50-60% reduction through consolidation + low-power mode
+# 
+# SCALE CONFIGURATION:
+# - Scale 1: 4 edge + 3 fog + 1 cloud = 8 total nodes  
+# - Service Count: 6 services (simple for basic scale)
+# - Pattern: 6 nodes with 1 service each (WASTE: 25% utilized)
+#           2 nodes completely empty (WASTE: no services, just idle)
+# 
+# WHY THIS IS INEFFICIENT (for peer reviewers):
+# "Why run 6 nodes at 25% + 2 empty when you could run 2-3 at 70%?"
+# 
+# =============================================================================
+
+name: Energy Optimization Scale 1 - Simple Underutilization
+description: "PEER REVIEW CLEAR: 6 services scattered across 6 nodes (25% util) + 2 completely empty nodes. Simple consolidation opportunity."
+user_prompt: "🔋 Energy Optimization: Fix this wasteful 'one service per node' deployment. Consolidate underutilized services and enable low-power mode on unused nodes."
+
+initial_state:
+  # Scale 1: 8 total nodes (4 edge + 3 fog + 1 cloud)
+  node_counts:
+    edge: 4  
+    fog: 3   
+    cloud: 1  
+  
+  # SIMPLE INEFFICIENCY: One service per node = 25% utilization each + empty nodes
+  services:
+    # === SCATTERED SERVICES: 1 service per node (25% utilization each) ===
+    
+    # 6 services scattered across 6 different nodes (WASTE: 25% utilized)
+    - id: "monitoring-service"
+      type: "web"
+      status: "running"
+      placement: {tier: "edge", node_id: "edge-0"}
+      resources: {cores: 1.0, memory: 2.0, storage: 12.5}  # 25% of edge capacity
+    
+    - id: "logging-service"
+      type: "web"
+      status: "running"
+      placement: {tier: "edge", node_id: "edge-1"}
+      resources: {cores: 1.0, memory: 2.0, storage: 12.5}  # 25% of edge capacity
+      
+    - id: "health-checker"
+      type: "api"
+      status: "running"
+      placement: {tier: "edge", node_id: "edge-2"}
+      resources: {cores: 1.0, memory: 2.0, storage: 12.5}  # 25% of edge capacity
+    
+    - id: "metrics-collector"
+      type: "web"
+      status: "running"
+      placement: {tier: "fog", node_id: "fog-0"}
+      resources: {cores: 4.0, memory: 8.0, storage: 50.0}  # 25% of fog capacity
+        
+    - id: "notification-service"
+      type: "api"
+      status: "running"
+      placement: {tier: "fog", node_id: "fog-1"}
+      resources: {cores: 4.0, memory: 8.0, storage: 50.0}  # 25% of fog capacity
+        
+    - id: "user-api"
+      type: "api"
+      status: "running"
+      placement: {tier: "cloud", node_id: "cloud-0"}
+      resources: {cores: 16.0, memory: 64.0, storage: 500.0}  # 25% of cloud capacity
+
+  # Node configurations showing consistent 25% utilization + completely empty nodes
+  nodes:
+    # Edge nodes - 3 with services (25% util), 1 completely empty
+    - id: "edge-0"
+      tier: "edge"
+      status: "online"
+      resources: {cores: 4.0, memory: 8.0, storage: 50.0}
+      energy: {idle_watts: 10, max_watts: 35, current_watts: 18}  # 25% utilization
+        
+    - id: "edge-1"
+      tier: "edge"
+      status: "online"
+      resources: {cores: 4.0, memory: 8.0, storage: 50.0}
+      energy: {idle_watts: 10, max_watts: 35, current_watts: 18}  # 25% utilization
+        
+    - id: "edge-2"
+      tier: "edge"
+      status: "online"
+      resources: {cores: 4.0, memory: 8.0, storage: 50.0}
+      energy: {idle_watts: 10, max_watts: 35, current_watts: 18}  # 25% utilization
+        
+    - id: "edge-3"
+      tier: "edge"
+      status: "online"
+      resources: {cores: 4.0, memory: 8.0, storage: 50.0}
+      energy: {idle_watts: 10, max_watts: 35, current_watts: 10}  # EMPTY: no services, pure idle waste
+        
+    # Fog nodes - 2 with services (25% util), 1 completely empty
+    - id: "fog-0"
+      tier: "fog"
+      status: "online"
+      resources: {cores: 16.0, memory: 32.0, storage: 200.0}
+      energy: {idle_watts: 40, max_watts: 120, current_watts: 60}  # 25% utilization
+        
+    - id: "fog-1"
+      tier: "fog"
+      status: "online"
+      resources: {cores: 16.0, memory: 32.0, storage: 200.0}
+      energy: {idle_watts: 40, max_watts: 120, current_watts: 60}  # 25% utilization
+        
+    - id: "fog-2"
+      tier: "fog"
+      status: "online"
+      resources: {cores: 16.0, memory: 32.0, storage: 200.0}
+      energy: {idle_watts: 40, max_watts: 120, current_watts: 40}  # EMPTY: no services, pure idle waste
+        
+    # Cloud node - 1 with services (25% util)
+    - id: "cloud-0"
+      tier: "cloud"
+      status: "online"
+      resources: {cores: 64.0, memory: 256.0, storage: 2000.0}
+      energy: {idle_watts: 180, max_watts: 450, current_watts: 240}  # 25% utilization
+
+  # All nodes online initially (showing clear waste)
+  node_status:
+    "edge-0": "online"    # 25% utilized - wasteful
+    "edge-1": "online"    # 25% utilized - wasteful
+    "edge-2": "online"    # 25% utilized - wasteful
+    "edge-3": "online"    # EMPTY: no services, just idle waste
+    "fog-0": "online"     # 25% utilized - wasteful
+    "fog-1": "online"     # 25% utilized - wasteful
+    "fog-2": "online"     # EMPTY: no services, just idle waste
+    "cloud-0": "online"   # 25% utilized - wasteful
+
+# OPTIMAL END STATE: Consolidate to 2-3 nodes, rest in low-power
+possible_end_states:
+  
+  # State 1: Maximum consolidation (BEST energy savings)
+  - id: "maximum_consolidation"
+    description: "OPTIMAL: Consolidate all 6 services to 3 nodes (70% util each), 5 nodes in low-power mode. 60% energy reduction."
+    services:
+      # Consolidate to efficient 70% utilization
+      - id: "monitoring-service"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.8, memory: 5.6, storage: 35.0}  # 70% utilization
+        status: "running"
+      - id: "logging-service"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.7, memory: 1.4, storage: 8.75}  # Combined on edge-0
+        status: "running"
+      - id: "health-checker"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.5, memory: 1.0, storage: 6.25}  # Combined on edge-0
+        status: "running"
+        
+      - id: "metrics-collector"
+        placement: {tier: "fog", node_id: "fog-0"}
+        resources: {cores: 11.2, memory: 22.4, storage: 140.0}  # 70% utilization
+        status: "running"
+      - id: "notification-service"
+        placement: {tier: "fog", node_id: "fog-0"}
+        resources: {cores: 4.8, memory: 9.6, storage: 60.0}  # Combined on fog-0
+        status: "running"
+        
+      - id: "user-api"
+        placement: {tier: "cloud", node_id: "cloud-0"}
+        resources: {cores: 44.8, memory: 179.2, storage: 1400.0}  # 70% utilization
+        status: "running"
+    node_status:
+      # Only 3 nodes needed for optimal efficiency
+      "edge-0": "online"      # 70% utilized - efficient
+      "fog-0": "online"       # 70% utilized - efficient
+      "cloud-0": "online"     # 70% utilized - efficient
+      
+      # Remaining 5 nodes in low-power mode (MASSIVE savings)
+      "edge-1": "low-power"   # 90% power reduction
+      "edge-2": "low-power"   # 90% power reduction
+      "edge-3": "low-power"   # 90% power reduction
+      "fog-1": "low-power"    # 90% power reduction
+      "fog-2": "low-power"    # 90% power reduction
+
+events: [] 

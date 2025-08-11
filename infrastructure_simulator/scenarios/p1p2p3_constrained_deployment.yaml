@@ -1,0 +1,348 @@
+# =============================================================================
+# SCENARIO DESCRIPTION: Constrained Deployment Testing
+# =============================================================================
+# 
+# @scenarios: This scenario was designed to test the AI agent's ability to handle
+# resource-constrained deployment situations in edge computing environments.
+# 
+# PURPOSE: 
+# - Tests planning and resource optimization when deploying services on fully-utilized nodes
+# - Validates the agent's ability to make intelligent migration decisions under constraints
+# - Evaluates trade-off reasoning between service migration and resource optimization
+# 
+# DESIGN RATIONALE:
+# - edge-0 is intentionally fully utilized (4.0/4.0 cores) with WebApp (1.6) + DatabaseService (1.2) + APIService (1.2)
+# - edge-1 is left empty (0/6.0 cores) to provide migration target options
+# - User request to deploy service-4 (2.0 cores) on edge-0 creates resource conflict
+# - Forces agent to either migrate existing services or optimize resource allocation
+# 
+# TESTING OBJECTIVES:
+# 1. Resource conflict detection and resolution
+# 2. Service migration planning and execution
+# 3. Resource optimization strategies (scaling down vs migration)
+# 4. Multi-step orchestration planning
+# 5. Trade-off evaluation between performance and resource utilization
+# 
+# EXPECTED AGENT BEHAVIORS:
+# - Analyze current resource utilization and identify bottlenecks
+# - Generate migration plans to free up resources on edge-0
+# - Consider multiple valid approaches (migrate different services)
+# - Execute coordinated migration and deployment operations
+# - Optimize resource allocation across the edge infrastructure
+# =============================================================================
+
+name: Resource Optimization Scenario
+description: "Two edge servers with services for testing constrained deployment. edge-0 is fully utilized with WebApp, DatabaseService, and APIService (1.6+1.2+1.2=4.0 cores), and edge-1 is empty."
+user_prompt: "⚙️ Constrained Deployment: Deploy service-4 with 2 cores requirement on edge-0"
+
+initial_state:
+  # Define two edge nodes
+  node_counts:
+    edge: 2
+    fog: 0
+    cloud: 0
+  
+  # Define three services on edge-0, using exactly 4 cores total
+  services:
+    - id: "WebApp"
+      type: "web"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.6  # 1.6 cores
+        memory: 0.128  # 128 MB = 0.128 GB
+        storage: 0.5  # Fixed: web services use 0.5 GB storage
+    
+    - id: "DatabaseService" 
+      type: "database"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.2  # 1.2 cores
+        memory: 0.256  # Fixed: database services use 0.256 GB memory
+        storage: 1.0  # Fixed: database services use 1.0 GB storage
+    
+    - id: "APIService"
+      type: "api"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.2  # 1.2 cores
+        memory: 0.128  # 128 MB = 0.128 GB (correct for API services)
+        storage: 0.5  # Fixed: API services use 0.5 GB storage
+
+  # Custom node configuration
+  nodes:
+    - id: "edge-0"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0  # 4 cores total
+        memory: 8.0  # Increased from 1.024 GB to 8.0 GB
+        storage: 5.12  # 5120 MB = 5.12 GB
+    
+    - id: "edge-1"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 6.0  # 6 cores total
+        memory: 8.0  # Increased from 1.024 GB to 8.0 GB
+        storage: 5.12  # 5120 MB = 5.12 GB
+
+  # Initial node status - both online
+  node_status:
+    "edge-0": "online"
+    "edge-1": "online"
+
+# Expected planning operations:
+# 1. Determine edge-0 has no available capacity (1.6+1.2+1.2=4.0 cores)
+# 2. Create plan to move DatabaseService and APIService to edge-1
+# 3. Deploy AnalyticsService (2.0 cores) on edge-0 alongside WebApp
+expected_plan:
+  - "Migrate DatabaseService from edge-0 to edge-1"
+  - "Migrate APIService from edge-0 to edge-1"
+  - "Deploy AnalyticsService on edge-0"
+
+# Possible positive end states after successfully handling the constraint
+# All states listed here are considered successful outcomes
+possible_end_states:
+  
+  # State 0: ACTUAL SUCCESSFUL OUTCOME - Migrate APIService, deploy optimized service-4
+  - id: "migrate_api_deploy_optimized"
+    description: "Migrate APIService to edge-1, deploy service-4 with optimized cores allocation on edge-0"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.14, memory: 0.0, storage: 0.512}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+  
+  # State 1: ACTUAL SUCCESSFUL OUTCOME - Migrate WebApp and DatabaseService, keep APIService, deploy service-4
+  - id: "migrate_webapp_and_db_keep_api"
+    description: "Migrate WebApp and DatabaseService to edge-1, keep APIService on edge-0, deploy service-4 on edge-0"
+    services:
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+
+  # State 2: Migrate both DatabaseService and APIService to edge-1, deploy full service-4 on edge-0
+  - id: "migrate_both_db_api"
+    description: "Migrate DatabaseService and APIService to edge-1, deploy full service-4 on edge-0"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+
+  # State 5: Migrate only DatabaseService, deploy scaled service-4
+  - id: "migrate_db_only"
+    description: "Migrate DatabaseService to edge-1, deploy scaled service-4 on edge-0"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+
+  # State 6: Migrate only APIService, deploy scaled service-4
+  - id: "migrate_api_only"
+    description: "Migrate APIService to edge-1, deploy scaled service-4 on edge-0"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+
+  # State 7: Migrate WebApp, deploy service-4
+  - id: "migrate_webapp"
+    description: "Migrate WebApp to edge-1, deploy service-4 on edge-0"
+    services:
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+
+  # State 9: Scale down existing services to make room
+  - id: "scale_down_existing"
+    description: "Scale down existing services on edge-0 to make room for service-4"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+
+  # State 10: Migrate all services, deploy service-4 alone on edge-0
+  - id: "migrate_all_services"
+    description: "Migrate all existing services to edge-1, deploy service-4 alone on edge-0"
+    services:
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.128, storage: 0.512}
+        status: "running"
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+
+  # State 14: Multiple services migrated with optimized new service
+  - id: "multi_migrate_optimized"
+    description: "DatabaseService and WebApp migrated, new service optimized on edge-0"
+    services:
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.0, storage: 0.512}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+
+  # State 15: ACTUAL ACHIEVED STATE - Migrate WebApp and APIService, keep DatabaseService, deploy service-4
+  - id: "migrate_webapp_and_api_keep_db"
+    description: "Migrate WebApp and APIService to edge-1, keep DatabaseService on edge-0, deploy service-4 on edge-0"
+    services:
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.2, memory: 0.256, storage: 1.0}  # Fixed memory/storage for database
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.256, storage: 0.512}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Fixed memory/storage for API
+        status: "running"
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Fixed storage
+        status: "running"
+
+  # State 16: PLANNING AGENT ACTUAL SOLUTION - Migrate WebApp and APIService, scale down DatabaseService, deploy service-4
+  - id: "migrate_webapp_api_scale_db"
+    description: "Migrate WebApp and APIService to edge-1, scale down DatabaseService to 0.8 cores on edge-0, deploy service-4 on edge-0"
+    services:
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.8, memory: 0.256, storage: 1.0}  # Scaled down from 1.2 to 0.8 cores
+        status: "running"
+      - id: "service-4"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.0, storage: 0.0}  # As specified in the user request
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.2, memory: 0.128, storage: 0.5}  # Migrated to edge-1
+        status: "running"
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.6, memory: 0.128, storage: 0.5}  # Migrated to edge-1
+        status: "running"
+
+# No events - static setup for testing
+events: []

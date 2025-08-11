@@ -1,0 +1,179 @@
+# =============================================================================
+# SCENARIO DESCRIPTION: Simple Service Management Demo
+# =============================================================================
+# 
+# PURPOSE: 
+# - Demonstrate basic service lifecycle management
+# - Show multiple running services for bulk operations
+# - Perfect for generic service management queries
+# 
+# DESIGN RATIONALE:
+# - 3 edge nodes with various services running
+# - Multiple service types for diverse management scenarios
+# - Clean setup for demonstrating service operations
+# 
+# EXAMPLE QUERIES:
+# - "Deactivate all services"
+# - "Stop the DatabaseService"
+# - "Scale up the APIService to 2 cores"
+# - "Deploy a new monitoring service"
+# - "Restart all web services"
+# - "Show me all running services"
+# =============================================================================
+
+name: Simple Service Management Demo
+description: "3 edge nodes with 5 different services running - perfect for demonstrating service lifecycle management and bulk operations."
+user_prompt: "🔧 Service Management: Stop all database services and scale up the APIService"
+
+initial_state:
+  # Define 3 edge nodes
+  node_counts:
+    edge: 3
+    fog: 0
+    cloud: 0
+  
+  # Define 5 different services for management demo
+  services:
+    - id: "WebApp"
+      type: "web"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.0
+        memory: 0.256
+        storage: 0.5
+    
+    - id: "APIService"
+      type: "api"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-0"
+      resources:
+        cores: 1.0
+        memory: 0.128
+        storage: 0.3
+    
+    - id: "DatabaseService"
+      type: "database"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-1"
+      resources:
+        cores: 1.5
+        memory: 0.512
+        storage: 1.0
+    
+    - id: "CacheService"
+      type: "cache"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-1"
+      resources:
+        cores: 0.8
+        memory: 0.256
+        storage: 0.2
+    
+    - id: "MonitoringService"
+      type: "monitoring"
+      status: "running"
+      placement:
+        tier: "edge"
+        node_id: "edge-2"
+      resources:
+        cores: 0.5
+        memory: 0.128
+        storage: 0.1
+
+  # Define 3 edge nodes with sufficient capacity
+  nodes:
+    - id: "edge-0"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+    
+    - id: "edge-1"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+    
+    - id: "edge-2"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 4.0
+        storage: 5.0
+
+  # All nodes online
+  node_status:
+    "edge-0": "online"
+    "edge-1": "online"
+    "edge-2": "online"
+
+# Various possible end states for service management
+possible_end_states:
+  - id: "all_services_stopped"
+    description: "All services deactivated/stopped"
+    services: []
+  
+  - id: "database_stopped_api_scaled"
+    description: "DatabaseService stopped, APIService scaled up to 2 cores"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 2.0, memory: 0.128, storage: 0.3}
+        status: "running"
+      - id: "CacheService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 0.8, memory: 0.256, storage: 0.2}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-2"}
+        resources: {cores: 0.5, memory: 0.128, storage: 0.1}
+        status: "running"
+  
+  - id: "new_service_deployed"
+    description: "All original services plus a new service deployed"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.128, storage: 0.3}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 1.5, memory: 0.512, storage: 1.0}
+        status: "running"
+      - id: "CacheService"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 0.8, memory: 0.256, storage: 0.2}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "edge", node_id: "edge-2"}
+        resources: {cores: 0.5, memory: 0.128, storage: 0.1}
+        status: "running"
+      - id: "LoggingService"
+        placement: {tier: "edge", node_id: "edge-2"}
+        resources: {cores: 0.3, memory: 0.064, storage: 0.1}
+        status: "running"
+
+# No events - static setup
+events: [] 

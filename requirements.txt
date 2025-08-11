@@ -1,0 +1,28 @@
+# Core dependencies
+flask>=2.0.0
+requests>=2.25.0
+langchain-core>=0.1.0
+langgraph==0.3.34 
+langchain-openai>=0.0.1
+groq==0.22.0 
+fireworks-ai==0.17.0
+pydantic>=2.0.0
+instructor==1.10.0
+openai==1.79.0 
+cerebras-cloud-sdk==1.35.0 
+psutil==7.0.0
+httpx>=0.25.0
+
+
+# Optional for development
+matplotlib==3.10.1 
+pylint
+pytest
+python-dotenv==1.1.0 
+ipython==9.1.0 
+langfuse==2.60.2 
+gradio==5.25.2
+Flask==3.1.0 
+pytest-asyncio==0.26.0 
+scienceplots==2.1.1
+rich==13.9.4

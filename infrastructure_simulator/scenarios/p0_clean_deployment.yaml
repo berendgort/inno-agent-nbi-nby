@@ -1,0 +1,157 @@
+# =============================================================================
+# SCENARIO DESCRIPTION: Clean Deployment Demo
+# =============================================================================
+# 
+# PURPOSE: 
+# - Demonstrate basic service deployment on clean infrastructure
+# - Show fresh infrastructure setup for new deployments
+# - Perfect for step-by-step deployment demonstrations
+# 
+# DESIGN RATIONALE:
+# - 4 nodes (2 edge, 1 fog, 1 cloud) with no services
+# - Clean slate for demonstrating deployment decisions
+# - Multi-tier infrastructure for placement strategy demos
+# 
+# EXAMPLE QUERIES:
+# - "Deploy a web application on the edge"
+# - "Set up a complete microservices stack"
+# - "Deploy database on fog tier and web app on edge"
+# - "Create a monitoring service on cloud"
+# - "Build a 3-tier application architecture"
+# - "Deploy 5 services across all tiers optimally"
+# =============================================================================
+
+name: Clean Deployment Demo
+description: "Fresh multi-tier infrastructure with no services - perfect for demonstrating deployment strategies and optimal service placement."
+user_prompt: "🚀 New Deployment: Deploy a complete web application stack with database, API, and frontend services"
+
+initial_state:
+  # Define multi-tier infrastructure
+  node_counts:
+    edge: 2
+    fog: 1  
+    cloud: 1
+  
+  # No initial services - clean slate
+  services: []
+
+  # Define infrastructure nodes
+  nodes:
+    # Edge tier - lower latency, limited resources
+    - id: "edge-0"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 2.0
+        memory: 2.0
+        storage: 3.0
+      energy:
+        idle_watts: 8
+        max_watts: 25
+        current_watts: 8
+        cumulative_kwh: 0.0
+    
+    - id: "edge-1"
+      tier: "edge"
+      status: "online"
+      resources:
+        cores: 2.0
+        memory: 2.0
+        storage: 3.0
+      energy:
+        idle_watts: 8
+        max_watts: 25
+        current_watts: 8
+        cumulative_kwh: 0.0
+    
+    # Fog tier - medium latency, moderate resources
+    - id: "fog-0"
+      tier: "fog"
+      status: "online"
+      resources:
+        cores: 4.0
+        memory: 8.0
+        storage: 10.0
+      energy:
+        idle_watts: 15
+        max_watts: 45
+        current_watts: 15
+        cumulative_kwh: 0.0
+    
+    # Cloud tier - higher latency, abundant resources
+    - id: "cloud-0"
+      tier: "cloud"
+      status: "online"
+      resources:
+        cores: 8.0
+        memory: 16.0
+        storage: 50.0
+      energy:
+        idle_watts: 25
+        max_watts: 80
+        current_watts: 25
+        cumulative_kwh: 0.0
+
+  # All nodes online
+  node_status:
+    "edge-0": "online"
+    "edge-1": "online"
+    "fog-0": "online"
+    "cloud-0": "online"
+
+# Possible end states for various deployment scenarios
+possible_end_states:
+  - id: "simple_web_deployment"
+    description: "Single web application deployed on edge"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.256, storage: 0.5}
+        status: "running"
+  
+  - id: "complete_stack_deployment"
+    description: "Full 3-tier application stack deployed optimally"
+    services:
+      - id: "Frontend"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 0.8, memory: 0.128, storage: 0.3}
+        status: "running"
+      - id: "APIService"
+        placement: {tier: "fog", node_id: "fog-0"}
+        resources: {cores: 1.5, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "cloud", node_id: "cloud-0"}
+        resources: {cores: 2.0, memory: 1.0, storage: 2.0}
+        status: "running"
+  
+  - id: "microservices_deployment"
+    description: "Multiple microservices deployed across all tiers"
+    services:
+      - id: "WebApp"
+        placement: {tier: "edge", node_id: "edge-0"}
+        resources: {cores: 1.0, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "APIGateway"
+        placement: {tier: "edge", node_id: "edge-1"}
+        resources: {cores: 0.8, memory: 0.128, storage: 0.3}
+        status: "running"
+      - id: "UserService"
+        placement: {tier: "fog", node_id: "fog-0"}
+        resources: {cores: 1.2, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "OrderService"
+        placement: {tier: "fog", node_id: "fog-0"}
+        resources: {cores: 1.0, memory: 0.256, storage: 0.5}
+        status: "running"
+      - id: "DatabaseService"
+        placement: {tier: "cloud", node_id: "cloud-0"}
+        resources: {cores: 2.0, memory: 1.0, storage: 2.0}
+        status: "running"
+      - id: "MonitoringService"
+        placement: {tier: "cloud", node_id: "cloud-0"}
+        resources: {cores: 0.5, memory: 0.128, storage: 0.2}
+        status: "running"
+
+# No events - static clean setup
+events: [] 
